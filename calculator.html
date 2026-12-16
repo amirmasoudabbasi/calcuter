@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ماشین حساب پیشرفته با طراحی لیر</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;510;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08090a;
+      --panel: #0f1011;
+      --surface: #191a1b;
+      --surface-hover: #222326;
+      --text: #f7f8f8;
+      --text-secondary: #d0d6e0;
+      --text-muted: #8a8f98;
+      --accent: #5e6ad2;
+      --accent-hover: #7170ff;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-subtle: rgba(255, 255, 255, 0.04);
+      --btn-bg: rgba(255, 255, 255, 0.03);
+      --btn-hover: rgba(255, 255, 255, 0.07);
+      --operator-bg: rgba(94, 106, 210, 0.15);
+      --operator-hover: rgba(94, 106, 210, 0.25);
+      --equal-bg: #5e6ad2;
+      --equal-hover: #7170ff;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      font-feature-settings: "cv01", "ss03";
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .calculator-container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .calc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .calc-title {
+      font-size: 14px;
+      font-weight: 510;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .calc-title svg {
+      width: 16px;
+      height: 16px;
+      fill: var(--accent);
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: var(--btn-hover);
+      color: var(--text);
+    }
+
+    .display-screen {
+      padding: 24px 20px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      min-height: 120px;
+      border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+    }
+
+    .history-expression {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      min-height: 20px;
+      direction: ltr;
+      text-align: left;
+      width: 100%;
+      word-break: break-all;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .current-input {
+      font-size: 36px;
+      font-weight: 510;
+      color: var(--text);
+      direction: ltr;
+      text-align: left;
+      width: 100%;
+      word-break: break-all;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: -0.5px;
+    }
+
+    .mode-bar {
+      display: flex;
+      padding: 10px 16px;
+      background: var(--panel);
+      gap: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .mode-btn {
+      flex: 1;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 510;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 16px;
+      background: var(--panel);
+    }
+
+    .keypad.scientific {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .btn {
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 510;
+      padding: 16px 0;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+      border-color: var(--border);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn.operator {
+      background: var(--operator-bg);
+      color: var(--accent);
+      border-color: rgba(94, 106, 210, 0.2);
+    }
+
+    .btn.operator:hover {
+      background: var(--operator-hover);
+    }
+
+    .btn.action {
+      color: #ef4444;
+    }
+
+    .btn.equals {
+      background: var(--equal-bg);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .btn.equals:hover {
+      background: var(--equal-hover);
+    }
+
+    .history-drawer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--panel);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .history-drawer.open {
+      transform: translateX(0);
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      direction: ltr;
+    }
+
+    .history-item {
+      background: var(--surface);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .history-item:hover {
+      border-color: var(--accent);
+    }
+
+    .history-calc {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .history-res {
+      font-size: 16px;
+      font-weight: 510;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 4px;
+    }
+
+    .empty-history {
+      text-align: center;
+      color: var(--text-muted);
+      margin-top: 40px;
+      font-size: 14px;
+    }
+
+    .calc-footer {
+      padding: 10px 20px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      background: var(--surface);
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator-container" id="calcContainer">
+  <!-- History Drawer -->
+  <div class="history-drawer" id="historyDrawer">
+    <div class="history-header">
+      <span class="calc-title">تاریخچه محاسبات</span>
+      <div style="display: flex; gap: 8px;">
+        <button class="icon-btn" id="clearHistoryBtn" title="پاک کردن تاریخچه">🗑️</button>
+        <button class="icon-btn" id="closeHistoryBtn" title="بستن">✕</button>
+      </div>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="empty-history">تاریخچه‌ای وجود ندارد</div>
+    </div>
+  </div>
+
+  <!-- QR Code Drawer -->
+  <div class="history-drawer" id="qrDrawer">
+    <div class="history-header">
+      <span class="calc-title">باز کردن با موبایل (QR Code)</span>
+      <button class="icon-btn" id="closeQrBtn" title="بستن">✕</button>
+    </div>
+    <div style="padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; overflow-y: auto; flex: 1;">
+      <p style="font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.5;">
+        لینک سایت یا سرور محلی خود را وارد کنید تا QR کد ساخته شود:
+      </p>
+      <input type="text" id="urlInput" value="https://github.com" style="width: 100%; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; font-family: monospace; font-size: 12px; direction: ltr; text-align: center; outline: none;">
+      <div style="background: #ffffff; padding: 12px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.2);">
+        <img id="qrImage" src="" alt="QR Code" style="display: block; width: 160px; height: 160px;">
+      </div>
+      <p style="font-size: 11px; color: var(--text-secondary); text-align: center; line-height: 1.6;">
+        با دوربین گوشی خود QR کد را اسکن کنید تا ماشین‌حساب روی گوشی باز شود.
+      </p>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="calc-header">
+    <div class="calc-title">
+      <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+      ماشین حساب پیشرفته
+    </div>
+    <div class="header-controls">
+      <button class="icon-btn" id="qrBtn" title="QR کد گوشی">🔲</button>
+      <button class="icon-btn" id="historyBtn" title="تاریخچه">⏱️</button>
+    </div>
+  </div>
+
+  <!-- Display -->
+  <div class="display-screen">
+    <div class="history-expression" id="historyExpr"></div>
+    <div class="current-input" id="currentInput">0</div>
+  </div>
+
+  <!-- Mode Selector -->
+  <div class="mode-bar">
+    <button class="mode-btn active" data-mode="standard">معمولی</button>
+    <button class="mode-btn" data-mode="scientific">مهندسی</button>
+  </div>
+
+  <!-- Keypad -->
+  <div class="keypad" id="keypad">
+    <button class="btn action" data-action="clear">AC</button>
+    <button class="btn action" data-action="delete">⌫</button>
+    <button class="btn operator" data-action="percent">%</button>
+    <button class="btn operator" data-action="divide">÷</button>
+
+    <button class="btn" data-num="7">7</button>
+    <button class="btn" data-num="8">8</button>
+    <button class="btn" data-num="9">9</button>
+    <button class="btn operator" data-action="multiply">×</button>
+
+    <button class="btn" data-num="4">4</button>
+    <button class="btn" data-num="5">5</button>
+    <button class="btn" data-num="6">6</button>
+    <button class="btn operator" data-action="subtract">-</button>
+
+    <button class="btn" data-num="1">1</button>
+    <button class="btn" data-num="2">2</button>
+    <button class="btn" data-num="3">3</button>
+    <button class="btn operator" data-action="add">+</button>
+
+    <button class="btn" data-num="00">00</button>
+    <button class="btn" data-num="0">0</button>
+    <button class="btn" data-action="decimal">.</button>
+    <button class="btn equals" data-action="calculate">=</button>
+  </div>
+
+  <div class="calc-footer">
+    طراحی شده با استاندارد Linear UI • سریع، زیبا و دقیق
+  </div>
+</div>
+
+<script>
+  let currentMode = 'standard';
+  let displayValue = '0';
+  let historyExpression = '';
+  let calculationHistory = [];
+  let waitingForOperand = false;
+
+  const currentInputEl = document.getElementById('currentInput');
+  const historyExprEl = document.getElementById('historyExpr');
+  const keypadEl = document.getElementById('keypad');
+  const historyDrawer = document.getElementById('historyDrawer');
+  const qrDrawer = document.getElementById('qrDrawer');
+  const historyListEl = document.getElementById('historyList');
+  const urlInput = document.getElementById('urlInput');
+  const qrImage = document.getElementById('qrImage');
+
+  // Set initial QR code based on window location or default
+  if (window.location.protocol.startsWith('http')) {
+    urlInput.value = window.location.href;
+  }
+  updateQRCode();
+
+  urlInput.addEventListener('input', updateQRCode);
+
+  function updateQRCode() {
+    const val = encodeURIComponent(urlInput.value || 'https://github.com');
+    qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${val}`;
+  }
+
+  // Mode Switcher
+  const modeBtns = document.querySelectorAll('.mode-btn');
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      modeBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentMode = btn.getAttribute('data-mode');
+      renderKeypad();
+    });
+  });
+
+  function renderKeypad() {
+    if (currentMode === 'scientific') {
+      keypadEl.classList.add('scientific');
+      keypadEl.innerHTML = `
+        <button class="btn operator" data-action="sin">sin</button>
+        <button class="btn operator" data-action="cos">cos</button>
+        <button class="btn operator" data-action="tan">tan</button>
+        <button class="btn action" data-action="clear">AC</button>
+        <button class="btn action" data-action="delete">⌫</button>
+
+        <button class="btn operator" data-action="sqrt">√</button>
+        <button class="btn operator" data-action="pow">x²</button>
+        <button class="btn operator" data-action="pi">π</button>
+        <button class="btn operator" data-action="percent">%</button>
+        <button class="btn operator" data-action="divide">÷</button>
+
+        <button class="btn" data-num="7">7</button>
+        <button class="btn" data-num="8">8</button>
+        <button class="btn" data-num="9">9</button>
+        <button class="btn operator" data-action="bracket">(</button>
+        <button class="btn operator" data-action="multiply">×</button>
+
+        <button class="btn" data-num="4">4</button>
+        <button class="btn" data-num="5">5</button>
+        <button class="btn" data-num="6">6</button>
+        <button class="btn operator" data-action="bracket">)</button>
+        <button class="btn operator" data-action="subtract">-</button>
+
+        <button class="btn" data-num="1">1</button>
+        <button class="btn" data-num="2">2</button>
+        <button class="btn" data-num="3">3</button>
+        <button class="btn operator" data-action="exp">EXP</button>
+        <button class="btn operator" data-action="add">+</button>
+
+        <button class="btn" data-num="0">0</button>
+        <button class="btn" data-num="00">00</button>
+        <button class="btn" data-action="decimal">.</button>
+        <button class="btn equals" data-action="calculate" style="grid-column: span 2">=</button>
+      `;
+    } else {
+      keypadEl.classList.remove('scientific');
+      keypadEl.innerHTML = `
+        <button class="btn action" data-action="clear">AC</button>
+        <button class="btn action" data-action="delete">⌫</button>
+        <button class="btn operator" data-action="percent">%</button>
+        <button class="btn operator" data-action="divide">÷</button>
+
+        <button class="btn" data-num="7">7</button>
+        <button class="btn" data-num="8">8</button>
+        <button class="btn" data-num="9">9</button>
+        <button class="btn operator" data-action="multiply">×</button>
+
+        <button class="btn" data-num="4">4</button>
+        <button class="btn" data-num="5">5</button>
+        <button class="btn" data-num="6">6</button>
+        <button class="btn operator" data-action="subtract">-</button>
+
+        <button class="btn" data-num="1">1</button>
+        <button class="btn" data-num="2">2</button>
+        <button class="btn" data-num="3">3</button>
+        <button class="btn operator" data-action="add">+</button>
+
+        <button class="btn" data-num="00">00</button>
+        <button class="btn" data-num="0">0</button>
+        <button class="btn" data-action="decimal">.</button>
+        <button class="btn equals" data-action="calculate">=</button>
+      `;
+    }
+  }
+
+  keypadEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn');
+    if (!btn) return;
+
+    if (btn.hasAttribute('data-num')) {
+      inputNum(btn.getAttribute('data-num'));
+    } else if (btn.hasAttribute('data-action')) {
+      const action = btn.getAttribute('data-action');
+      handleAction(action, btn);
+    }
+  });
+
+  function inputNum(num) {
+    if (waitingForOperand) {
+      displayValue = num;
+      waitingForOperand = false;
+    } else {
+      displayValue = displayValue === '0' ? num : displayValue + num;
+    }
+    updateDisplay();
+  }
+
+  function handleAction(action, btn) {
+    switch (action) {
+      case 'clear':
+        displayValue = '0';
+        historyExpression = '';
+        waitingForOperand = false;
+        break;
+      case 'delete':
+        if (displayValue.length > 1) {
+          displayValue = displayValue.slice(0, -1);
+        } else {
+          displayValue = '0';
+        }
+        break;
+      case 'decimal':
+        if (!displayValue.includes('.')) {
+          displayValue += '.';
+        }
+        break;
+      case 'add':
+      case 'subtract':
+      case 'multiply':
+      case 'divide':
+        handleOperator(action);
+        break;
+      case 'percent':
+        try {
+          let val = parseFloat(displayValue) / 100;
+          displayValue = val.toString();
+        } catch (e) {
+          displayValue = 'خطا';
+        }
+        break;
+      case 'calculate':
+        calculateResult();
+        break;
+      case 'sqrt':
+        try {
+          let val = Math.sqrt(parseFloat(displayValue));
+          historyExpression = `√(${displayValue})`;
+          displayValue = val.toString();
+          addHistory(historyExpression, displayValue);
+        } catch (e) {
+          displayValue = 'خطا';
+        }
+        break;
+      case 'pow':
+        try {
+          let val = Math.pow(parseFloat(displayValue), 2);
+          historyExpression = `(${displayValue})²`;
+          displayValue = val.toString();
+          addHistory(historyExpression, displayValue);
+        } catch (e) {
+          displayValue = 'خطا';
+        }
+        break;
+      case 'pi':
+        displayValue = Math.PI.toString();
+        break;
+      case 'sin':
+        try {
+          let val = Math.sin(parseFloat(displayValue) * Math.PI / 180);
+          historyExpression = `sin(${displayValue}°)`;
+          displayValue = val.toString();
+          addHistory(historyExpression, displayValue);
+        } catch (e) {
+          displayValue = 'خطا';
+        }
+        break;
+      case 'cos':
+        try {
+          let val = Math.cos(parseFloat(displayValue) * Math.PI / 180);
+          historyExpression = `cos(${displayValue}°)`;
+          displayValue = val.toString();
+          addHistory(historyExpression, displayValue);
+        } catch (e) {
+          displayValue = 'خطا';
+        }
+        break;
+      case 'tan':
+        try {
+          let val = Math.tan(parseFloat(displayValue) * Math.PI / 180);
+          historyExpression = `tan(${displayValue}°)`;
+          displayValue = val.toString();
+          addHistory(historyExpression, displayValue);
+        } catch (e) {
+          displayValue = 'خطا';
+        }
+        break;
+    }
+    updateDisplay();
+  }
+
+  function handleOperator(op) {
+    const symbols = { add: '+', subtract: '-', multiply: '×', divide: '÷' };
+    historyExpression += ` ${displayValue} ${symbols[op]}`;
+    waitingForOperand = true;
+    updateDisplay();
+  }
+
+  function calculateResult() {
+    try {
+      let fullExpr = historyExpression + ` ${displayValue}`;
+      let evalExpr = fullExpr.replace(/×/g, '*').replace(/÷/g, '/');
+      let result = eval(evalExpr);
+      
+      addHistory(fullExpr, result);
+      historyExpression = '';
+      displayValue = result.toString();
+      waitingForOperand = true;
+    } catch (e) {
+      displayValue = 'خطا در محاسبه';
+    }
+    updateDisplay();
+  }
+
+  function updateDisplay() {
+    currentInputEl.textContent = displayValue;
+    historyExprEl.textContent = historyExpression;
+  }
+
+  function addHistory(expr, res) {
+    calculationHistory.unshift({ expr, res });
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (calculationHistory.length === 0) {
+      historyListEl.innerHTML = '<div class="empty-history">تاریخچه‌ای وجود ندارد</div>';
+      return;
+    }
+    historyListEl.innerHTML = calculationHistory.map(item => `
+      <div class="history-item" onclick="loadHistoryItem('${item.res}')">
+        <div class="history-calc">${item.expr} =</div>
+        <div class="history-res">${item.res}</div>
+      </div>
+    `).join('');
+  }
+
+  window.loadHistoryItem = function(res) {
+    displayValue = res;
+    updateDisplay();
+    historyDrawer.classList.remove('open');
+  };
+
+  // Drawers Controls
+  document.getElementById('historyBtn').addEventListener('click', () => {
+    historyDrawer.classList.add('open');
+  });
+
+  document.getElementById('closeHistoryBtn').addEventListener('click', () => {
+    historyDrawer.classList.remove('open');
+  });
+
+  document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+    calculationHistory = [];
+    renderHistory();
+  });
+
+  document.getElementById('qrBtn').addEventListener('click', () => {
+    qrDrawer.classList.add('open');
+  });
+
+  document.getElementById('closeQrBtn').addEventListener('click', () => {
+    qrDrawer.classList.remove('open');
+  });
+
+  // Keyboard Support
+  window.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') {
+      inputNum(e.key);
+    } else if (e.key === '.') {
+      handleAction('decimal');
+    } else if (e.key === '+') {
+      handleOperator('add');
+    } else if (e.key === '-') {
+      handleOperator('subtract');
+    } else if (e.key === '*') {
+      handleOperator('multiply');
+    } else if (e.key === '/') {
+      e.preventDefault();
+      handleOperator('divide');
+    } else if (e.key === 'Enter' || e.key === '=') {
+      calculateResult();
+    } else if (e.key === 'Backspace') {
+      handleAction('delete');
+    } else if (e.key === 'Escape') {
+      handleAction('clear');
+    }
+  });
+</script>
+
+</body>
+</html>
